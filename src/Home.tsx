@@ -50,7 +50,7 @@ function Birthday({rental}:{rental:Rental}) {
   const {open}=useCenter()
   return <button className="birthdayCard" title={rental.customer+' · '+rental.phone} onClick={()=>open({kind:'note',day:rental.day,rental})}>
     <span><span className="birthdayTitle">Аренда на день рождения</span>
-      <b>{rental.start} – {rental.finish} · {rental.room}</b>
+      <b>{rental.start} – {rental.finish}</b>
     </span>
     <Gift size={26}/>
   </button>
@@ -79,6 +79,6 @@ function Notes() {
 
 export default function Home() {
   const {db,day}=useCenter()
-  return <><div className="dash"><Calendar/><Notes/></div>
-    <Schedule day={day} lessons={db.lessons.filter(l=>l.day===day)}/></>
+  return <div className="fillStack"><div className="dash"><Calendar/><Notes/></div>
+    <Schedule day={day} lessons={db.lessons.filter(l=>l.day===day)}/></div>
 }

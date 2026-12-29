@@ -1,50 +1,57 @@
 import { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import { invoke, isTauri } from '@tauri-apps/api/core'
-import { Search, Plus, Banknote, CreditCard, LogOut, BadgeCheck, CircleAlert, LogIn, UserRoundPlus, Ellipsis, Minus, Square, X } from 'lucide-react'
+import { Search, LogOut, BadgeCheck, CircleAlert, LogIn, UserRoundPlus, Minus, Square, X, Settings, PanelLeft } from 'lucide-react'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { sets, Style } from './Icons'
 import { useContext } from 'react'
 import '@fontsource-variable/manrope'
 import './style.css'
-import { useCenter, Context, type Store, type Database, type Page, type Dialog, matches, money, total, iso, shift, parse } from './model'
+import { useCenter, Context, type Store, type Database, type Page, type Dialog, type Theme, matches, iso, shift, parse } from './model'
+import { mockCenter } from './browserMock'
 import { Customer } from './ui'
 import Home from './Home'
-import { Gym, Groups, ClubPage, ClientPage, Reports, Documents } from './Pages'
+import Shifts from './Shifts'
+import { Reports, Documents } from './Pages'
+import Groups from './Groups'
+import { Clients, useDirectory, type Directory } from './Clients'
 import Dialogs from './Dialogs'
 
-const sectionsMenu=['Спортзал','Группы','Отчёты','Документы','Продажи'] as const
+const sectionsMenu=['Главная','Клиенты','Группы','Смены','Отчёты','Документы'] as const
+function fmtClock(d:Date){return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function fmtFullDate(s:string){
+  const d=parse(s)
+  const date=d.toLocaleString('ru',{day:'numeric',month:'long'})
+  const wd=d.toLocaleString('ru',{weekday:'long'})
+  return `${date}, ${wd}`
+}
 function Sidebar() {
   const {db, page, navigate, today, open, setDay}=useCenter()
   const icons=sets[useContext(Style).index]
   const current=shift(db)
-  const sales=db.passes.filter(p=>p.shift===current?.id)
-  return <aside>
+  const shiftTitle=current?'Закрыть смену':'Открыть смену'
+  return <aside id="sidebar">
     <nav>
-      <button className={'homebtn '+(page.section==='Главная'?'active':'')} onClick={()=>{setDay(today);navigate({section:'Главная'})}}>
-        <span className="daytile"><b>{Number(today.slice(-2))}</b>{parse(today).toLocaleString('ru',{month:'short'}).replace('.','')}</span>
-        <span className="register">{current?<><span title="Наличные"><Banknote/>{money(total(sales,'cash'))}</span>
-          <span title="Карта"><CreditCard/>{money(total(sales,'card'))}</span></>:<>Смена закрыта</>}</span>
-        <span>Главная</span>
-      </button>
       {sectionsMenu.map(section=>{
         const Icon=icons[section]
-        return <button className={page.section===section?'active':''} key={section} onClick={()=>navigate({section})}><Icon size={21}/>{section}</button>
+        return <button className={page.section===section?'active':''} title={section} aria-label={section} key={section} onClick={()=>{if(section==='Главная'||section==='Группы') setDay(today);navigate({section})}}><Icon size={20}/><span>{section}</span></button>
       })}
     </nav>
     <div className="spacer"/>
-    <button className="outline" onClick={()=>open({kind:'shift'})}>{current?<LogOut/>:<LogIn/>}{current?'Закрыть':'Открыть'} смену</button>
+    <div className="sideFoot">
+      <button className="outline" title={shiftTitle} aria-label={shiftTitle} onClick={()=>open({kind:'shift'})}>{current?<LogOut/>:<LogIn/>}<span>{shiftTitle}</span></button>
+    </div>
   </aside>
 }
 
-function QuickSearch(){
+function QuickSearch({directory}:{directory?:Directory}){
   const {db,navigate,open,page}=useCenter()
   const input=useRef<HTMLInputElement>(null)
   const [query,setQuery]=useState('')
   const [show,setShow]=useState(false)
-  const results=db.clients.filter(c=>matches(c,query)).slice(0,7)
+  const results=directory?directory.rows.slice(0,1).map(row=>row.client):db.clients.filter(c=>matches(c,query)).slice(0,7)
   function hide(){setShow(false);setQuery('');input.current?.blur()}
-  function go(client:number){hide();navigate({...page,client})}
+  function go(client:number){hide();navigate(directory?{...page,client}:{section:'Клиенты',client})}
   useEffect(()=>{
     function shortcut(e:KeyboardEvent){
       if ((e.ctrlKey||e.metaKey)&&e.code==='KeyK'&&!document.querySelector('dialog')) {
@@ -55,14 +62,14 @@ function QuickSearch(){
     return ()=>window.removeEventListener('keydown',shortcut)
   },[])
   return <div className="quick" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget)) setShow(false)}}>
-    <div className="filter"><Search size={18}/><input ref={input} placeholder="Поиск клиента" value={query} onFocus={()=>setShow(true)}
-      onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{
-        if(e.key==='Escape') hide()
+    <div className="filter"><Search size={18}/><input ref={input} aria-label="Поиск клиента" placeholder={directory?'Имя, номер карты или телефон':'Поиск клиента'} value={directory?.query??query} onFocus={()=>setShow(!directory)}
+      onChange={e=>directory?directory.setQuery(e.target.value):setQuery(e.target.value)} onKeyDown={e=>{
+        if(e.key==='Escape'){directory?.setQuery('');hide()}
         if(e.key==='Enter'&&results.length) go(results[0].id)
       }}/>
-      <kbd>Ctrl K</kbd>
+      {directory?.query?<button className="clearQuery" aria-label="Очистить поиск" onClick={()=>{directory.setQuery('');input.current?.focus()}}><X size={15}/></button>:<kbd>Ctrl K</kbd>}
     </div>
-    {show&&<div className="panel results"><small>Имя, номер карты или телефон</small>
+    {!directory&&show&&<div className="panel results"><small>Имя, номер карты или телефон</small>
       {results.map(c=><button key={c.id} onClick={()=>go(c.id)}><Customer client={c}/></button>)}
       {!results.length&&<p>Клиент не найден</p>}
       <button className="textbtn" onClick={()=>{hide();open({kind:'client'})}}><UserRoundPlus size={17}/>Добавить клиента</button>
@@ -70,32 +77,61 @@ function QuickSearch(){
   </div>
 }
 
-function Titlebar(){
-  const {open,demo}=useCenter()
-  const win=getCurrentWindow()
+function Titlebar({directory,collapsed,toggle}:{directory?:Directory;collapsed:boolean;toggle:()=>void}){
+  const {today,open}=useCenter()
+  const win=isTauri()?getCurrentWindow():null
+  const [clock,setClock]=useState(()=>fmtClock(new Date()))
+  useEffect(()=>{
+    const t=setInterval(()=>setClock(fmtClock(new Date())),1000)
+    return ()=>clearInterval(t)
+  },[])
+  const label=collapsed?'Развернуть меню':'Свернуть меню'
   return <header data-tauri-drag-region>
-    <button className="iconbtn" title="Настройки" aria-label="Настройки" onClick={()=>open({kind:'mode'})}><Ellipsis/></button>
-    <button className="mode" onClick={()=>open({kind:'mode'})}>{demo?'Демо':'Рабочая база'}</button>
-    <b data-tauri-drag-region>FitAtom</b>
-    <QuickSearch/>
+    <button className="iconbtn sidebarToggle" title={label} aria-label={label} aria-controls="sidebar" aria-expanded={!collapsed} onClick={toggle}><PanelLeft/></button>
+    <div className="headTime" data-tauri-drag-region>
+      <b className="clock">{clock}</b>
+      <span className="headDate">{fmtFullDate(today)}</span>
+    </div>
+    <QuickSearch directory={directory}/>
+    <button className="themeBtn" title="Настройки" aria-label="Настройки" onClick={()=>open({kind:'mode'})}>
+      <Settings/>
+    </button>
     <div className="controls">
-      <button title="Свернуть" onClick={()=>win.minimize()}><Minus/></button>
-      <button title="Развернуть или восстановить" onClick={()=>win.toggleMaximize()}><Square size={13}/></button>
-      <button title="Закрыть" onClick={()=>win.close()}><X/></button>
+      <button title="Свернуть" onClick={()=>win?.minimize()}><Minus/></button>
+      <button title="Развернуть или восстановить" onClick={()=>win?.toggleMaximize()}><Square size={13}/></button>
+      <button title="Закрыть" onClick={()=>win?.close()}><X/></button>
     </div>
   </header>
 }
-function SaleButton(){
-  const {db,page,open}=useCenter()
-  return <button className="primary small" title="Новая продажа" onClick={()=>open(shift(db)?{kind:'sale',client:page.client,club:page.club}:{kind:'shift'})}><Plus/>Новая продажа</button>
-}
+const sections={Главная:Home,Смены:Shifts,Отчёты:Reports,Документы:Documents}
 
-const sections={Главная:Home,Спортзал:Gym,Группы:Groups,Отчёты:Reports,Документы:Documents,Продажи:Reports}
+function useSidebar(){
+  const [compact,setCompact]=useState(()=>matchMedia('(max-width: 1050px)').matches)
+  const [choice,setChoice]=useState(()=>localStorage.getItem('sidebar'))
+  useEffect(()=>{
+    const narrow=matchMedia('(max-width: 1050px)')
+    const update=()=>setCompact(narrow.matches)
+    narrow.addEventListener('change',update)
+    return ()=>narrow.removeEventListener('change',update)
+  },[])
+  const collapsed=choice===null?compact:choice==='collapsed'
+  function toggle(){
+    const next=collapsed?'expanded':'collapsed'
+    setChoice(next)
+    localStorage.setItem('sidebar',next)
+  }
+  return {collapsed,toggle}
+}
 
 function App(){
   const [index,setIndex]=useState(()=>sets[Number(localStorage.getItem('iconStyle')??1)]?Number(localStorage.getItem('iconStyle')??1):1)
   function select(i:number){setIndex(i);localStorage.setItem('iconStyle',String(i))}
   const [demo,setDemo]=useState(()=>localStorage.getItem('database')!=='work')
+  const [theme,setTheme]=useState<Theme>(()=>localStorage.getItem('theme')==='light'?'light':'dark')
+  useEffect(()=>{
+    document.documentElement.dataset.theme=theme
+    localStorage.setItem('theme',theme)
+  },[theme])
   const [db,setDB]=useState<Database>()
   const [startup,setStartup]=useState('')
   const [day,setDay]=useState(iso())
@@ -106,9 +142,11 @@ function App(){
   const [toast,setToast]=useState<{text:string;error:boolean}>()
   const lock=useRef(false)
   const main=useRef<HTMLElement>(null)
+  const sidebar=useSidebar()
+  const directory=useDirectory(page.section==='Клиенты'||page.client?db:undefined,today,demo)
   function notify(text:string,error=false){setToast({text,error})}
   useEffect(()=>{
-    const tick=setInterval(()=>{const date=iso();if(date!==today){setToday(date);setDay(d=>d===today?date:d)}},15000)
+    const tick=setInterval(()=>{const date=iso();if(date!==today){setToday(date);setDay(d=>d===today?date:d)}},1000)
     return ()=>clearInterval(tick)
   },[today])
   useEffect(()=>{
@@ -117,9 +155,8 @@ function App(){
     return ()=>clearTimeout(t)
   },[toast])
   async function load(mode:boolean){
-    if (!isTauri()) {setStartup('Запустите FitAtom в окне Tauri командой pnpm desktop.');return}
     try {
-      const result=await invoke<Database>('center',{demo:mode})
+      const result=isTauri()?await invoke<Database>('center',{demo:mode}):await mockCenter(mode)
       localStorage.setItem('database',mode?'demo':'work')
       setDB(result);setDemo(mode)
       setDay(iso());navigate({section:'Главная'})
@@ -131,7 +168,7 @@ function App(){
     if(lock.current) return
     lock.current=true;setBusy(true)
     try{
-      const data=await invoke<Database>('center',{demo,action,revision:db?.revision})
+      const data=isTauri()?await invoke<Database>('center',{demo,action,revision:db?.revision}):await mockCenter(demo,action,db?.revision)
       setDB(data); if (!keep) open(null)
       notify(message)
       return data
@@ -139,16 +176,19 @@ function App(){
     finally{lock.current=false;setBusy(false)}
   }
   if(!db) return <div className="loading"><h1>FitAtom</h1>{startup||'Открываем базу…'}</div>
-  const Screen=page.client?ClientPage:page.club?ClubPage:sections[page.section]
+  const Screen=page.client||page.section==='Клиенты'||page.section==='Группы'?null:sections[page.section]
   const notification=toast&&<button role="status" className={'toast'+(toast.error?' error':'')} onClick={()=>setToast(undefined)}>
     {toast.error?<CircleAlert/>:<BadgeCheck/>}{toast.text}</button>
-  return <Context.Provider value={{db,day,today,setDay,page,navigate,demo,switchMode:()=>load(!demo),run,open,notify,busy}}>
+  return <Context.Provider value={{db,day,today,setDay,page,navigate,demo,theme,setTheme,switchMode:()=>load(!demo),replaceDB:setDB,run,open,notify,busy}}>
     <Style.Provider value={{index,select}}>
-    <Titlebar/><Sidebar/>
+    <div className={sidebar.collapsed?'app compactMenu':'app'}>
+    <Titlebar directory={page.section==='Клиенты'&&!page.client?directory:undefined} {...sidebar}/><Sidebar/>
     <main ref={main}><div className="wrap">
-      {!page.client&&!page.club&&['Продажи','Спортзал','Группы'].includes(page.section)&&<div className="between"><h2>{page.section}</h2><SaleButton/></div>}
-      <Screen key={JSON.stringify(page)}/>
+      {page.section==='Группы'&&<div hidden={!!page.client}><Groups/></div>}
+      {Screen&&<Screen key={JSON.stringify(page)}/>}
+      {(page.client||page.section==='Клиенты')&&<Clients key={page.client??'list'} directory={directory}/>}
     </div></main>
+    </div>
     {dialog ? <Dialogs dialog={dialog} key={dialog.kind}>{notification}</Dialogs> : notification}
     </Style.Provider>
   </Context.Provider>

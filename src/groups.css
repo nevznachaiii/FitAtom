@@ -1,0 +1,194 @@
+.groupToolbar {
+  flex: none;
+  padding: 17px var(--pad) 16px;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 16px;
+}
+.groupHead { display: contents; }
+.groupHead h1 { font-size: 22px; letter-spacing: -.55px; white-space: nowrap; }
+.groupHead>.line:last-child { justify-self: end; }
+.groupDay { gap: 1px; }
+.groupDay .iconbtn { width: 28px; height: 32px; }
+.groupDay .datefield { width: 132px; min-width: 0; }
+.groupDay .datefield input { height: 34px; font-size: 13px; font-weight: 680; padding-left: 11px; }
+.groupDay .datefield .iconbtn { top: 1px; }
+.groupDay .textbtn { margin-left: 7px; }
+.groupFilters { grid-column: 1/-1; display: flex; align-items: center; gap: 16px; }
+.groupFilters .filter { flex: 1; height: 40px; }
+.groupFilters input { height: 100%; font-size: 13px; }
+.groupFilters .segments { padding: 3px; border-radius: 10px; }
+.groupFilters .segments button { height: 34px; white-space: nowrap; padding: 0 14px; font-size: 12.5px; border-radius: 8px; }
+.groupFilters .segments button:last-child svg { color: var(--pass-active-fg); }
+.quickGroupFilter { grid-column: 1/-1; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.groupChip {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 30px; padding: 0 11px; border-radius: 9px;
+  background: var(--bg-recessed); color: var(--text-secondary);
+  font-size: 12.5px; font-weight: 630; white-space: nowrap;
+}
+.groupChip small { font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; line-height: 1; }
+.groupChip:hover { background: var(--bg-hover); color: var(--text-primary); }
+.groupChip.chosen { background: var(--bg-selected); color: var(--text-strong); font-weight: 700; }
+.groupChip.chosen small { color: var(--text-secondary); }
+.groupList { overflow-anchor: none; }
+.batchMore { margin: 10px auto; }
+.groupRow { border-bottom: 1px solid var(--line); }
+.groupRow.expanded { background: var(--bg-subtle-surface); }
+.groupSummary {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(450px, 1.15fr);
+  min-height: 98px;
+  align-items: center;
+  padding: 8px calc(var(--pad) + 46px) 8px var(--pad);
+  gap: 22px;
+  transition: background .15s;
+}
+.groupSummary:has(.groupToggle:hover) { background: var(--bg-hover); }
+.pinnedGroup { position: sticky; top: 0; z-index: 1; background: var(--bg-subtle-surface); }
+.groupToggle { display: flex; align-items: center; gap: 15px; text-align: left; }
+.groupToggle::before { content: ''; position: absolute; inset: 0; }
+.groupToggle:focus-visible { outline: none; }
+.groupToggle:focus-visible::before { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.rowArrow { color: var(--text-secondary); position: absolute; right: var(--pad); transition: transform .18s; }
+.expanded .rowArrow { transform: rotate(180deg); }
+.groupIcon {
+  --tone: var(--purple);
+  width: 50px;
+  height: 50px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  color: var(--tone);
+  background: color-mix(in srgb,var(--tone) 13%,var(--bg-panel));
+}
+.groupIcon:is(.fitness,.robot) { --tone: var(--blue); }
+.groupIcon.art { --tone: var(--teal); }
+.groupIcon.dance { --tone: var(--rose); }
+.groupIcon.study { --tone: var(--amber); }
+.groupToggle b { font-size: 16px; letter-spacing: -.25px; }
+.groupSummary .stack { gap: 5px; }
+.groupSummary small { font-size: 12.5px; color: var(--text-secondary); }
+.groupSlot {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr minmax(85px,.58fr) 120px;
+  gap: 14px;
+  padding: 12px 0;
+}
+.groupSlot+.groupSlot, .markSlot+.markSlot { border-top: 1px dashed var(--line-dashed); }
+.groupSlot b, .markSlot b { display: inline-flex; gap: 7px; align-items: center; }
+.groupSlot b svg { color: var(--muted); }
+.groupSlot .soft { position: relative; background: var(--bg-control); }
+.groupSlot .soft:hover, .groupDetails .soft:hover { background: var(--bg-selected); }
+.expanded .groupSlot .soft, .groupDetails .soft { background: var(--bg-panel); }
+.noSession .stack { grid-column: span 2; }
+.noSession b { color: var(--text-secondary); }
+.capacity { display: grid; width: fit-content; gap: 7px; font-size: 12.5px; color: var(--text-secondary); }
+.capacity .line { gap: 4px; white-space: nowrap; }
+.capacity .line svg { margin-right: 3px; }
+.capacityTrack { background: var(--pass-track); height: 4px; border-radius: 3px; }
+.capacityTrack i { display: block; height: 100%; background: var(--status-open); border-radius: inherit; }
+.cancelledLesson, .event .cancelledLesson { font-size: 12.5px; color: var(--danger-fg); font-weight: 680; }
+.groupDetails { padding: 0 var(--pad) 15px; }
+.groupDetails>div:last-child { border-radius: 12px; background: var(--bg-panel); overflow: hidden; }
+.rulesBox { padding: 13px 15px; border-bottom: 1px solid var(--line); background: var(--bg-recessed); display: flex; flex-direction: column; gap: 10px; }
+.rulesHead { font-size: 13px; }
+.rulesHead .line { gap: 7px; color: var(--text-secondary); }
+.rulesHead b { font-size: 13px; color: var(--text-primary); }
+.rulesEmpty { padding: 2px 0; }
+.rulesList { display: flex; flex-direction: column; gap: 8px; }
+.ruleRow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 9px 12px; border-radius: 10px; background: var(--bg-panel); }
+.ruleMain { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.ruleTime { font-variant-numeric: tabular-nums; font-size: 13px; white-space: nowrap; }
+.ruleDays { font-size: 12.5px; font-weight: 660; color: var(--text-primary); }
+.ruleMain small { color: var(--muted); }
+.rulePills { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.rulePill { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 7px; border-radius: 7px; background: var(--bg-control); color: var(--text-secondary); font-size: 11.5px; font-weight: 660; }
+.rulePill:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger-fg); }
+.detailTools { min-height: 49px; margin-bottom: 5px; }
+.groupTabs { gap: 20px; }
+.groupTabs button { padding: 9px 0; font-size: 13px; font-weight: 680; color: var(--muted); border-bottom: 2px solid transparent; }
+.groupTabs button[aria-pressed=true] { border-color: var(--primary); color: var(--text-primary); }
+.groupTabs button:hover { color: var(--text-primary); }
+.groupTabs span { color: var(--muted); padding-left: 4px; }
+.scheduledRow { display: flex; align-items: center; padding-right: 14px; gap: 10px; }
+.scheduledRow>button:first-child {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 125px 1fr 95px;
+  align-items: center;
+  min-width: 0;
+  gap: 12px;
+  padding: 12px 15px;
+  text-align: left;
+  font-size: 13px;
+}
+.scheduledRow>.iconbtn { margin-left: 35px; }
+.lessonControls { gap: 2px; }
+.lessonControls>.iconbtn:hover { color: var(--text-primary); background: var(--bg-selected); }
+.lessonControls>.iconbtn[aria-label="Отменить занятие"]:hover { color: var(--danger-fg); background: var(--danger-soft); }
+.scheduledRow:hover { background: var(--bg-hover); }
+.participant, .rosterLabels {
+  display: grid;
+  grid-template-columns: minmax(195px,1fr) minmax(360px,1.4fr);
+  padding: 0 15px;
+  gap: 14px;
+  align-items: center;
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+.participant+.participant, .scheduledRow+.scheduledRow { border-top: 1px solid var(--line); }
+.crossGroup { grid-template-columns: minmax(200px,1fr) minmax(95px,.55fr) minmax(360px,1.55fr); padding-inline: var(--pad); }
+.rosterLabels { position: sticky; top: 0; z-index: 1; background: var(--bg-recessed); padding-block: 10px; color: var(--text-secondary); font-size: 12.5px; font-weight: 640; }
+.memberLink { text-align: left; padding-block: 13px; justify-self: start; }
+.memberLink:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.markSlot { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(80px,.72fr) 136px; gap: 10px; padding-block: 11px; align-items: center; }
+.markSlot>small, .markSlot>.checkInGroup { justify-self: end; }
+.markSlot>small { text-align: center; }
+.markSlot .soft { height: 33px; }
+.markSlot .marked { color: var(--pass-active-fg); }
+.markSlot .markVisit { color: var(--badge-active-fg); background: var(--badge-active-bg); justify-self: end; }
+.markSlot .markVisit:hover:not(:disabled) { background: var(--primary); color: var(--on-primary); }
+.markSlot b, .participantGroup { font-size: 13px; }
+.markSlot .stack { gap: 2px; }
+.markSlot .marked svg { stroke-width: 2.5; }
+@container (max-width: 916px) {
+  .groupToolbar { grid-template-columns: 1fr auto; gap: 12px; padding-block: 13px; }
+  .groupDay { grid-area: 3/1; margin-left: -5px; }
+  .groupFilters { display: contents; }
+  .groupFilters .filter { grid-area: 2/1/3/3; height: 36px; }
+  .groupFilters .segments { grid-area: 3/2; }
+  .groupFilters .segments button { padding-inline: 10px; height: 30px; }
+  .groupSummary { gap: 12px; padding-right: calc(var(--pad) + 35px); min-height: 90px; grid-template-columns: minmax(0,.84fr) minmax(370px,1.24fr); }
+  .groupIcon { width: 44px; height: 44px; border-radius: 13px; }
+  .groupToggle { gap: 11px; }
+  .groupToggle b { font-size: 15px; }
+  .groupSummary small { font-size: 12px; }
+  .groupSlot { gap: 9px; grid-template-columns: 1fr 75px 108px; }
+  .groupSlot button { padding: 0 9px; gap: 6px; font-size: 12.5px; }
+  .participant,.rosterLabels { padding-inline: 12px; gap: 10px; }
+  .crossGroup { grid-template-columns: minmax(174px,1fr) minmax(94px,.54fr) minmax(360px,1.9fr); }
+  .participant .avatar { display: none; }
+  .markSlot { font-size: 12px; grid-template-columns: 1fr 74px 128px; gap: 7px; }
+  .markSlot .soft { padding: 0 8px; font-size: 12px; }
+  .markSlot b { font-size: 12.5px; }
+  .detailTools .line { gap: 8px; }
+  .detailTools .groupTabs { gap: 16px; }
+}
+@container (max-width: 665px) {
+  .groupToolbar { display: flex; flex-wrap: wrap; justify-content: space-between; }
+  .groupDay { order: 2; }
+  .groupFilters .filter { flex: 1 0 100%; order: 1; }
+  .groupFilters .segments { order: 3; }
+  .groupSummary, .participant, .crossGroup { grid-template-columns: 1fr; gap: 2px; }
+  .groupSummary { padding-top: 16px; }
+  .rowArrow { top: 28px; }
+  .rosterLabels { display: none; }
+  .detailTools { flex-wrap: wrap; }
+  .scheduledRow>button:first-child { grid-template-columns: 96px 1fr 75px; }
+}

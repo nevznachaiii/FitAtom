@@ -1,0 +1,1296 @@
+.rdWrap {
+  --blue: light-dark(#3263ac, #93bdff);
+  --purple: light-dark(#744bab, #c8a9ff);
+  --amber: light-dark(#985008, #f8bc79);
+  --teal: light-dark(#16716f, #67ceca);
+  --rose: light-dark(#b3293e, #ff97a6);
+  --rd-blue: light-dark(#3263ac, #8ab7ff);
+  --rd-amber: light-dark(#9e5a10, #f5ba74);
+  --rd-green: var(--status-open);
+  --rd-card-bar: var(--status-open);
+  --rd-cash-bar: var(--rd-blue);
+  --rd-border: var(--line);
+  container-type: inline-size;
+  height: calc(100vh - 58px);
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rdWrap > * {
+  flex-shrink: 0;
+}
+
+.rdWrap > .rdTablePanel {
+  flex: 1 1 0%;
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.rdWrap .avatar {
+  --tint: var(--blue);
+  color: var(--tint);
+  background: color-mix(in srgb, var(--tint) 13%, var(--bg-panel));
+}
+.rdWrap .av1 { --tint: var(--purple); }
+.rdWrap .av2 { --tint: var(--teal); }
+.rdWrap .av3 { --tint: var(--rose); }
+.rdWrap .av4 { --tint: var(--amber); }
+
+/* Smooth subtle card reveal */
+@keyframes rdFadeIn {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.rdPanel {
+  background: var(--bg-panel);
+  border: 1px solid var(--rd-border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+}
+
+/* Top toolbar */
+.rdToolbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  min-width: 0;
+}
+
+.rdTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.rdTitleGroup h1 {
+  font-size: 18.5px;
+  letter-spacing: -0.45px;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.rdDateNav {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  background: var(--bg-recessed);
+  border: 1px solid var(--rd-border);
+  border-radius: 9px;
+  padding: 2px;
+  height: 30px;
+}
+
+.rdDateNav .iconbtn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+}
+
+.rdDateNav .iconbtn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.rdDateLabel {
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 660;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.rdBackBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 7px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 11.5px;
+  font-weight: 680;
+  white-space: nowrap;
+}
+
+.rdBackBtn:hover {
+  background: var(--primary-soft-hover);
+}
+
+.rdControls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  margin-left: auto;
+  min-width: 0;
+}
+
+.rdPeriods {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-recessed);
+  border: 1px solid var(--rd-border);
+  border-radius: 9px;
+  padding: 2px;
+  gap: 1px;
+}
+
+.rdPeriods button {
+  height: 25px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 640;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.rdPeriods button:hover {
+  color: var(--text-primary);
+}
+
+.rdPeriods button.chosen {
+  background: var(--bg-elevated);
+  color: var(--text-strong);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+}
+
+.rdActionBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 8px;
+  background: var(--bg-control);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 660;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.rdActionBtn.isIcon {
+  width: 30px;
+  padding: 0;
+}
+
+.rdActionBtn:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.rdActionBtn.isActive {
+  background: var(--bg-selected);
+  color: var(--text-strong);
+}
+
+.rdActionBtn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.rdControls .primary.small {
+  height: 30px;
+  font-size: 11.5px;
+  padding: 0 10px;
+  border-radius: 8px;
+  gap: 5px;
+}
+
+/* Custom range drawer */
+.rdRangeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--rd-border);
+  background: var(--bg-subtle-surface);
+  animation: rdFadeIn 0.14s ease both;
+}
+
+.rdRangeFields {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.rdRangeFields .datefield {
+  width: 138px;
+  min-width: 126px;
+}
+
+.rdRangeFields .datefield input {
+  height: 30px;
+  font-size: 12.5px;
+  padding: 0 32px 0 9px;
+  border-radius: 7px;
+}
+
+.rdRangeFields .datefield > .iconbtn {
+  top: 0;
+  right: 1px;
+  width: 28px;
+  height: 30px;
+}
+
+.rdRangeLabel {
+  font-size: 12px;
+  font-weight: 640;
+  color: var(--text-muted);
+}
+
+.rdQuickChips {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.rdChip {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 6px;
+  background: var(--bg-control);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 630;
+  white-space: nowrap;
+}
+
+.rdChip:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+/* Hero KPI strip */
+.rdKpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.rdKpi {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 15px;
+  border-radius: 14px;
+  background: var(--bg-panel);
+  border: 1px solid var(--rd-border);
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.rdKpi.isHero {
+  background:
+    radial-gradient(120% 95% at 100% 0%, color-mix(in srgb, var(--primary) 16%, transparent) 0%, transparent 62%),
+    var(--bg-panel);
+  border-color: color-mix(in srgb, var(--primary) 24%, var(--rd-border));
+}
+
+.rdKpiHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.rdKpiLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.rdKpiLabel svg {
+  width: 14px;
+  height: 14px;
+  color: var(--text-muted);
+}
+
+.rdKpi.isHero .rdKpiLabel svg {
+  color: var(--primary);
+}
+
+.rdDelta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 19px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 660;
+  white-space: nowrap;
+  flex-shrink: 0;
+  background: var(--bg-control);
+  color: var(--text-muted);
+}
+
+.rdKpiValue {
+  font-size: clamp(19px, 2cqi, 24px);
+  font-weight: 780;
+  letter-spacing: -0.75px;
+  line-height: 1.08;
+  color: var(--text-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rdKpiSub {
+  margin-top: auto;
+  font-size: 11.5px;
+  font-weight: 580;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rdKpiSub b {
+  color: var(--text-secondary);
+  font-weight: 680;
+}
+
+/* Split bar inside Payment KPI */
+.rdSplitBar {
+  display: flex;
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--bg-recessed);
+  overflow: hidden;
+  gap: 2px;
+  margin: 3px 0 1px;
+}
+
+.rdSplitSeg {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  min-width: 0;
+}
+
+.rdSplitSeg.card { background: var(--rd-card-bar); }
+.rdSplitSeg.cash { background: var(--rd-cash-bar); }
+
+.rdSplitLegend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.rdSplitItem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+}
+
+.rdSplitItem.right {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.rdSplitKey {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 620;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.rdDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.rdDot.card { background: var(--rd-card-bar); }
+.rdDot.cash { background: var(--rd-cash-bar); }
+.rdDot.primary { background: var(--primary); }
+.rdDot.amber { background: var(--rd-amber); }
+
+.rdSplitAmt {
+  font-size: 12px;
+  font-weight: 720;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Middle analytics layouts (single bento row — minimal scroll!) */
+.rdCompactGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(270px, 1fr);
+  gap: 10px;
+  animation: rdFadeIn 0.18s ease both;
+}
+
+.rdBentoGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(220px, 0.92fr) minmax(195px, 0.82fr);
+  gap: 10px;
+  animation: rdFadeIn 0.18s ease both;
+}
+
+.rdCard {
+  background: var(--bg-panel);
+  border: 1px solid var(--rd-border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-panel);
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.rdCardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rdCardTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rdCardTitle h2 {
+  font-size: 14px;
+  font-weight: 730;
+  letter-spacing: -0.25px;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.rdCardHint {
+  font-size: 11.5px;
+  font-weight: 560;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.rdMiniSegs {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-recessed);
+  border-radius: 7px;
+  padding: 2px;
+  gap: 1px;
+}
+
+.rdMiniSegs button {
+  height: 23px;
+  padding: 0 8px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 660;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.rdMiniSegs button:hover {
+  color: var(--text-primary);
+}
+
+.rdMiniSegs button.chosen {
+  background: var(--bg-elevated);
+  color: var(--text-strong);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.rdMiniSegs svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* Interactive SVG Chart */
+.rdChartBox {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  user-select: none;
+}
+
+.rdChartSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 215px;
+  overflow: visible;
+}
+
+.rdGridLine {
+  stroke: var(--line-dashed);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.rdAxisText {
+  fill: var(--text-muted);
+  font-size: 10px;
+  font-weight: 600;
+  font-family: inherit;
+}
+
+.rdAxisText.isToday {
+  fill: var(--text-primary);
+  font-weight: 740;
+}
+
+.rdBarRect {
+  transition: opacity 0.14s ease, filter 0.14s ease;
+}
+
+.rdBarRect.isDimmed {
+  opacity: 0.38;
+}
+
+.rdHitZone {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.rdHitZone.noClick {
+  cursor: default;
+}
+
+.rdTooltip {
+  position: absolute;
+  top: 2px;
+  pointer-events: none;
+  z-index: 10;
+  min-width: 152px;
+  background: var(--bg-menu);
+  border: 1px solid var(--line-dashed);
+  border-radius: 10px;
+  padding: 8px 10px;
+  box-shadow: var(--shadow-menu);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  animation: rdFadeIn 0.09s ease both;
+}
+
+.rdTooltipDate {
+  font-size: 11px;
+  font-weight: 720;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 3px;
+  margin-bottom: 1px;
+}
+
+.rdTooltipRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.rdTooltipRow b {
+  color: var(--text-strong);
+  font-weight: 720;
+}
+
+.rdTooltipHint {
+  font-size: 10px;
+  color: var(--text-muted);
+  padding-top: 2px;
+}
+
+/* Compact Donut chart inside Bento col */
+.rdDonutLayout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex: 1;
+}
+
+.rdDonutWrap {
+  position: relative;
+  width: 98px;
+  height: 98px;
+  flex-shrink: 0;
+}
+
+.rdDonutWrap svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.rdDonutCenter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+  padding: 8px;
+}
+
+.rdDonutCenter b {
+  font-size: 12.5px;
+  font-weight: 780;
+  color: var(--text-strong);
+  line-height: 1.1;
+}
+
+.rdDonutCenter small {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
+.rdDonutLegend {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 7px;
+}
+
+.rdDonutItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rdDonutItemHead {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  min-width: 0;
+}
+
+.rdDonutItemHead > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-secondary);
+  font-weight: 640;
+  white-space: nowrap;
+}
+
+.rdDonutItemHead b {
+  color: var(--text-muted);
+  font-weight: 660;
+  font-size: 11px;
+}
+
+.rdDonutItemSub {
+  font-size: 12px;
+  font-weight: 720;
+  color: var(--text-primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Directions breakdown bars */
+.rdDirList {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
+  justify-content: center;
+}
+
+.rdDirItem {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rdDirHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.rdDirName {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-primary);
+  font-weight: 650;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rdDirName small {
+  display: inline;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 560;
+  flex-shrink: 0;
+}
+
+.rdDirVal {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.rdDirVal b {
+  font-size: 11.5px;
+  font-weight: 730;
+  color: var(--text-primary);
+}
+
+.rdDirVal small {
+  display: inline;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.rdTrack {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--bg-recessed);
+  overflow: hidden;
+}
+
+.rdTrackFill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.rdDirEmpty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 12px;
+  padding: 14px 0;
+}
+
+/* Compact shift pill */
+.rdShiftPill {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--bg-recessed);
+  border: 1px solid var(--rd-border);
+  font-size: 11.5px;
+  text-align: left;
+  width: 100%;
+}
+
+.rdShiftPill:hover {
+  background: var(--bg-hover);
+}
+
+.rdShiftStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 660;
+  color: var(--text-primary);
+  min-width: 0;
+}
+
+.rdPulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--text-muted);
+}
+
+.rdPulse.isOpen {
+  background: var(--status-open);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--status-open) 24%, transparent);
+}
+
+.rdShiftRight {
+  color: var(--text-muted);
+  font-weight: 640;
+  white-space: nowrap;
+}
+
+/* Period summary metrics list */
+.rdSummaryList {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+}
+
+.rdSummaryRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5.5px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+
+.rdSummaryRow:first-child { padding-top: 1px; }
+.rdSummaryRow:last-child { border-bottom: none; padding-bottom: 1px; }
+
+.rdSummaryKey {
+  color: var(--text-secondary);
+  font-weight: 580;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.rdSummaryVal {
+  color: var(--text-primary);
+  font-weight: 720;
+  text-align: right;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+button.rdSummaryLink {
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 11.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+button.rdSummaryLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.rdSummaryRow.isNegative .rdSummaryVal {
+  color: var(--danger-fg);
+}
+
+.rdSummaryRow.isNet .rdSummaryKey {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+/* Bottom Register Panel */
+.rdTableHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--rd-border);
+  flex-shrink: 0;
+}
+
+.rdTabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: var(--bg-recessed);
+  border-radius: 8px;
+  padding: 2px;
+}
+
+.rdTabs button {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 660;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.rdTabs button:hover {
+  color: var(--text-primary);
+}
+
+.rdTabs button.chosen {
+  background: var(--bg-elevated);
+  color: var(--text-strong);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.rdTabCount {
+  font-size: 10.5px;
+  font-weight: 660;
+  color: var(--text-muted);
+}
+
+.rdTabs button.chosen .rdTabCount {
+  color: var(--text-secondary);
+}
+
+.rdTableTools {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.rdSearch {
+  width: 195px;
+  height: 27px;
+  border-radius: 7px;
+  padding: 0 8px;
+  gap: 5px;
+  font-size: 12px;
+}
+
+.rdSearch input {
+  font-size: 12px;
+  height: 100%;
+}
+
+.rdSearch svg {
+  width: 13px;
+  height: 13px;
+}
+
+.rdTableScroll {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: auto;
+}
+
+.rdCols {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  width: 100%;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+}
+
+.rdCols:last-child {
+  border-bottom: none;
+}
+
+.rdCols.isHead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg-subtle-surface);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 650;
+  padding-block: 6px;
+  border-bottom: 1px solid var(--rd-border);
+}
+
+button.rdCols:hover {
+  background: var(--bg-hover);
+}
+
+.rdCols.sales {
+  grid-template-columns: 98px minmax(170px, 1.8fr) minmax(130px, 1.25fr) 102px 92px 14px;
+}
+
+.rdCols.daily {
+  grid-template-columns: minmax(122px, 1.2fr) 68px 72px 62px 92px 92px minmax(92px, 1fr) 14px;
+}
+
+.rdCols.shifts {
+  grid-template-columns: 72px minmax(180px, 1.5fr) 98px 98px 98px 92px;
+}
+
+.rdCols .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rdCols > svg:last-child {
+  color: var(--text-muted);
+}
+
+.rdCols .avatar {
+  width: 26px;
+  height: 26px;
+  font-size: 10px;
+}
+
+.rdClientCell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rdClientCell b {
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rdClientCell small {
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.rdCols .stack {
+  line-height: 1.25;
+}
+
+.rdCols .stack small {
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.rdPayBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 21px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 660;
+  width: fit-content;
+  white-space: nowrap;
+}
+
+.rdPayBadge.card {
+  background: color-mix(in srgb, var(--rd-card-bar) 15%, transparent);
+  color: var(--pass-active-fg);
+}
+
+.rdPayBadge.cash {
+  background: color-mix(in srgb, var(--rd-cash-bar) 16%, transparent);
+  color: var(--rd-blue);
+}
+
+.rdPayBadge.open {
+  background: var(--pass-active-bg);
+  color: var(--pass-active-fg);
+}
+
+.rdPayBadge.closed {
+  background: var(--bg-control);
+  color: var(--text-muted);
+}
+
+.rdPayBadge.issue {
+  background: var(--danger-soft);
+  color: var(--danger-fg);
+}
+
+.rdDayTotalCell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.rdMiniTrack {
+  width: 100%;
+  max-width: 96px;
+  height: 3.5px;
+  border-radius: 999px;
+  background: var(--bg-recessed);
+  overflow: hidden;
+}
+
+.rdMiniTrack i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+.rdDayMeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rdDayMeta b {
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.rdDayMeta small {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.rdTodayTag {
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+}
+
+.rdEmptyBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 28px 18px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+/* Responsive */
+@container (max-width: 920px) {
+  .rdBentoGrid {
+    grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr);
+  }
+  .rdBentoGrid > .rdCard:last-child {
+    grid-column: 1 / -1;
+  }
+  .rdBentoGrid > .rdCard:last-child .rdSummaryList {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 22px;
+  }
+  .rdBentoGrid > .rdCard:last-child .rdSummaryRow {
+    border-bottom: none;
+    padding: 4px 0;
+  }
+}
+
+@container (max-width: 760px) {
+  .rdToolbar {
+    flex-wrap: wrap;
+  }
+  .rdControls {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+}
+
+@container (max-width: 740px) {
+  .rdKpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rdCompactGrid,
+  .rdBentoGrid {
+    grid-template-columns: 1fr;
+  }
+  .rdBentoGrid > .rdCard:last-child .rdSummaryList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rdCols.daily {
+    grid-template-columns: minmax(112px, 1.3fr) 52px 52px 76px 76px 76px 14px;
+  }
+  .rdCols.daily .rdColBday {
+    display: none;
+  }
+  .rdCols.sales {
+    grid-template-columns: 88px minmax(136px, 1.6fr) minmax(106px, 1.1fr) 86px 78px 14px;
+    gap: 7px;
+  }
+  .rdCols.sales .avatar {
+    display: none;
+  }
+}
+
+@container (max-width: 600px) {
+  .rdKpis {
+    grid-template-columns: 1fr;
+  }
+  .rdBentoGrid > .rdCard:last-child .rdSummaryList {
+    grid-template-columns: 1fr;
+  }
+  .rdPeriods {
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  .rdCols.shifts {
+    grid-template-columns: 56px 1fr 80px 84px;
+  }
+  .rdCols.shifts .rdHideSm {
+    display: none;
+  }
+  .rdSearch {
+    width: 100%;
+  }
+}
