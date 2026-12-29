@@ -1,0 +1,49 @@
+CREATE TABLE IF NOT EXISTS meta (
+    id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS shifts (
+    id INTEGER PRIMARY KEY, opened TEXT NOT NULL, closed TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_shift ON shifts((1)) WHERE closed IS NULL;
+CREATE TABLE IF NOT EXISTS clients (
+    id INTEGER PRIMARY KEY, name TEXT NOT NULL, phone TEXT NOT NULL,
+    guardian TEXT NOT NULL, memo TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS clubs (
+    id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL, teacher TEXT NOT NULL,
+    room TEXT NOT NULL, icon TEXT NOT NULL, capacity INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS lessons (
+    id INTEGER PRIMARY KEY, club INTEGER REFERENCES clubs, day TEXT NOT NULL,
+    start TEXT NOT NULL, finish TEXT NOT NULL, name TEXT NOT NULL,
+    teacher TEXT NOT NULL, room TEXT NOT NULL, icon TEXT NOT NULL, capacity INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS passes (
+    id INTEGER PRIMARY KEY, client INTEGER NOT NULL REFERENCES clients,
+    club INTEGER REFERENCES clubs, shift INTEGER NOT NULL REFERENCES shifts,
+    sold TEXT NOT NULL, start TEXT NOT NULL, finish TEXT NOT NULL, frozen TEXT,
+    quota INTEGER, amount INTEGER NOT NULL CHECK(amount>0),
+    payment TEXT NOT NULL CHECK(payment IN ('cash','card'))
+);
+CREATE INDEX IF NOT EXISTS owner_passes ON passes(client,club);
+CREATE TABLE IF NOT EXISTS visits (
+    id INTEGER PRIMARY KEY, pass INTEGER NOT NULL REFERENCES passes,
+    lesson INTEGER REFERENCES lessons, day TEXT NOT NULL, recorded TEXT NOT NULL,
+    UNIQUE (pass,lesson)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_entry ON visits(pass,day) WHERE lesson IS NULL;
+CREATE TABLE IF NOT EXISTS notes (
+    id INTEGER PRIMARY KEY, day TEXT NOT NULL, body TEXT NOT NULL,
+    done INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS rentals (
+    id INTEGER PRIMARY KEY, day TEXT NOT NULL, start TEXT NOT NULL, finish TEXT NOT NULL,
+    room TEXT NOT NULL, customer TEXT NOT NULL, phone TEXT NOT NULL, memo TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS rental_calendar ON rentals(day,start);
+CREATE INDEX IF NOT EXISTS lesson_calendar ON lessons(day,start);
+CREATE TABLE IF NOT EXISTS invoices (
+    id INTEGER PRIMARY KEY, day TEXT NOT NULL, number TEXT NOT NULL,
+    company TEXT NOT NULL, amount INTEGER NOT NULL CHECK(amount>0),
+    memo TEXT NOT NULL, UNIQUE(company,number,day)
+);

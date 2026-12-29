@@ -1,0 +1,22 @@
+[package]
+name = "fitatom"
+version = "0.1.0"
+description = "FitAtom — семейно-досуговый центр"
+edition = "2021"
+default-run = "fitatom"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.37", features = ["bundled"] }
+chrono = { version = "0.4", features = ["serde"] }
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+strip = true
