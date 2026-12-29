@@ -49,7 +49,7 @@ function QuickSearch({directory}:{directory?:Directory}){
   const input=useRef<HTMLInputElement>(null)
   const [query,setQuery]=useState('')
   const [show,setShow]=useState(false)
-  const results=directory?directory.rows.slice(0,1).map(row=>row.client):db.clients.filter(c=>matches(c,query)).slice(0,7)
+  const results=directory?directory.rows.slice(0,1).map(row=>row.client):db.clients.filter(c=>c.active!==0&&matches(c,query)).slice(0,7)
   function hide(){setShow(false);setQuery('');input.current?.blur()}
   function go(client:number){hide();navigate(directory?{...page,client}:{section:'Клиенты',client})}
   useEffect(()=>{

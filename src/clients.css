@@ -92,6 +92,8 @@
 .profileHeader .avatar { width: 49px; height: 49px; font-size: 16px; }
 .profileHeader .stack { flex-basis: 210px; }
 .profileHeader small { font-size: 13px; color: var(--text-secondary); }
+.profileHeader .archivedTag { font-size: 15px; font-weight: 560; color: var(--text-muted); }
+.profileHeader .deleteBtn:hover { color: var(--danger-fg); background: var(--danger-soft); }
 .noAccess { border-radius: 12px; background: var(--bg-recessed); padding: 24px; color: var(--text-secondary); }
 .ticketGrid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(305px,100%),1fr)); gap: 14px; }
 .membership {

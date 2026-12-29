@@ -101,6 +101,9 @@ pub enum Action {
         id: Option<i64>,
         person: Person,
     },
+    DeleteClient {
+        id: i64,
+    },
     Memo {
         id: i64,
         body: String,
@@ -108,6 +111,9 @@ pub enum Action {
     Club {
         id: Option<i64>,
         activity: Activity,
+    },
+    DeleteClub {
+        id: i64,
     },
     AddClubRule {
         club: i64,
@@ -270,7 +276,7 @@ pub fn materialize_rules(
     let mut stmt = c.prepare(
         "SELECT r.id, r.club, r.weekday, r.start, r.finish, c.name, r.teacher, c.icon, r.capacity
          FROM club_rules r JOIN clubs c ON c.id = r.club
-         WHERE (?1 IS NULL OR r.id = ?1)
+         WHERE c.active = 1 AND (?1 IS NULL OR r.id = ?1)
          ORDER BY r.weekday, r.start, r.id",
     )?;
     let rules: Vec<(i64, i64, u32, String, String, String, String, String, i64)> = stmt
@@ -584,6 +590,24 @@ fn apply(c: &Connection, action: Action, now: &str, today: NaiveDate) -> Result<
         Action::Client { id, person } => {
             client(c, id, person)?;
         }
+        Action::DeleteClient { id } => {
+            let exists: bool = c.query_row(
+                "SELECT EXISTS(SELECT 1 FROM clients WHERE id=?)",
+                [id],
+                |r| r.get(0),
+            )?;
+            check(exists, "Клиент не найден")?;
+            let used: bool = c.query_row(
+                "SELECT EXISTS(SELECT 1 FROM passes WHERE client=?)",
+                [id],
+                |r| r.get(0),
+            )?;
+            if used {
+                c.execute("UPDATE clients SET active=0 WHERE id=?", [id])?;
+            } else {
+                c.execute("DELETE FROM clients WHERE id=?", [id])?;
+            }
+        }
         Action::Memo { id, body } => {
             c.execute(
                 "UPDATE clients SET memo=? WHERE id=?",
@@ -592,9 +616,50 @@ fn apply(c: &Connection, action: Action, now: &str, today: NaiveDate) -> Result<
         }
         Action::Club { id, activity: a } => {
             a.validate()?;
-            check(c.execute("INSERT OR IGNORE INTO clubs(id,name,teacher,room,icon,capacity) VALUES(?1,?2,?3,'',?4,?5)
-                ON CONFLICT(id) DO UPDATE SET name=?2,teacher=?3,room='',icon=?4,capacity=?5",
-                params![id,a.name.trim(),a.teacher.trim(),a.icon,a.capacity])?==1,"Группа с таким названием уже есть")?;
+            let name = a.name.trim();
+            let archived_dup: bool = c.query_row(
+                "SELECT EXISTS(SELECT 1 FROM clubs WHERE name=?1 AND active=0 AND id!=coalesce(?2,0))",
+                params![name, id],
+                |r| r.get(0),
+            )?;
+            check(
+                !archived_dup,
+                "Группа с таким названием уже была и сохранена в архиве",
+            )?;
+            check(
+                c.execute(
+                    "INSERT OR IGNORE INTO clubs(id,name,teacher,room,icon,capacity) VALUES(?1,?2,?3,'',?4,?5)
+                     ON CONFLICT(id) DO UPDATE SET name=?2,teacher=?3,room='',icon=?4,capacity=?5",
+                    params![id, name, a.teacher.trim(), a.icon, a.capacity],
+                )? == 1,
+                "Группа с таким названием уже есть",
+            )?;
+        }
+        Action::DeleteClub { id } => {
+            let exists: bool = c.query_row(
+                "SELECT EXISTS(SELECT 1 FROM clubs WHERE id=?)",
+                [id],
+                |r| r.get(0),
+            )?;
+            check(exists, "Группа не найдена")?;
+            c.execute("DELETE FROM club_rules WHERE club=?", [id])?;
+            c.execute(
+                "DELETE FROM lessons WHERE club=?1 AND day>=?2
+                 AND NOT EXISTS(SELECT 1 FROM visits WHERE lesson=lessons.id)",
+                params![id, day_iso],
+            )?;
+            let used: bool = c.query_row(
+                "SELECT EXISTS(SELECT 1 FROM passes WHERE club=?1)
+                 OR EXISTS(SELECT 1 FROM lessons WHERE club=?1 AND EXISTS(SELECT 1 FROM visits WHERE lesson=lessons.id))",
+                [id],
+                |r| r.get(0),
+            )?;
+            if used {
+                c.execute("UPDATE clubs SET active=0 WHERE id=?", [id])?;
+            } else {
+                c.execute("DELETE FROM lessons WHERE club=?", [id])?;
+                c.execute("DELETE FROM clubs WHERE id=?", [id])?;
+            }
         }
         Action::AddClubRule {
             club,
@@ -614,9 +679,11 @@ fn apply(c: &Connection, action: Action, now: &str, today: NaiveDate) -> Result<
             )?;
             check_time_range(day, &start, &finish)?;
             let (club_name, club_icon): (String, String) = c
-                .query_row("SELECT name,icon FROM clubs WHERE id=?", [club], |r| {
-                    Ok((r.get(0)?, r.get(1)?))
-                })
+                .query_row(
+                    "SELECT name,icon FROM clubs WHERE id=? AND active=1",
+                    [club],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
                 .optional()?
                 .ok_or("Группа не найдена")?;
             let mut days_uniq: Vec<u8> = weekdays;
@@ -1046,6 +1113,18 @@ pub fn run(
     conn.execute_batch("PRAGMA foreign_keys=ON;")?;
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     tx.execute_batch(include_str!("schema.sql"))?;
+    for table in ["clients", "clubs"] {
+        let exists: bool = tx.query_row(
+            &format!("SELECT EXISTS(SELECT 1 FROM pragma_table_info('{table}') WHERE name='active')"),
+            [],
+            |r| r.get(0),
+        )?;
+        if !exists {
+            tx.execute_batch(&format!(
+                "ALTER TABLE {table} ADD COLUMN active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1));"
+            ))?;
+        }
+    }
     for col in ["birth", "card"] {
         let exists: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM pragma_table_info('clients') WHERE name=?)",

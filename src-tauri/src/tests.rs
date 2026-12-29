@@ -557,3 +557,107 @@ fn migration_drops_legacy_visit_unique_constraints() -> Result<()> {
     assert_eq!(after["visits"].as_array().unwrap().len(), 2);
     Ok(())
 }
+
+#[test]
+fn delete_club_and_client_remove_unused_and_archive_used() -> Result<()> {
+    let mut c = Connection::open_in_memory()?;
+    let today = chrono::Local::now().date_naive();
+    let _ = run(&mut c, false, None, None)?;
+    change(&mut c, json!({"type":"open_shift"}))?;
+
+    // Unused club with rules and future lessons is deleted completely.
+    let c1 = change(
+        &mut c,
+        json!({"type":"club","activity":{"name":"Временная","teacher":"Олег","icon":"study","capacity":8}}),
+    )?;
+    let c1_id = c1["clubs"][0]["id"].as_i64().unwrap();
+    change(
+        &mut c,
+        json!({"type":"add_club_rule","club":c1_id,"weekdays":[1,3],"start":"10:00","finish":"11:00",
+            "teacher":"Олег","capacity":8,"scope":"all","day":today}),
+    )?;
+    let after_c1 = change(&mut c, json!({"type":"delete_club","id":c1_id}))?;
+    assert!(after_c1["clubs"].as_array().unwrap().is_empty());
+    assert!(after_c1["club_rules"].as_array().unwrap().is_empty());
+    assert!(after_c1["lessons"].as_array().unwrap().is_empty());
+
+    // Unused client is deleted completely.
+    let cl1 = change(
+        &mut c,
+        json!({"type":"client","person":{"name":"Пустой Клиент","phone":"+79001112233","guardian":""}}),
+    )?;
+    let cl1_id = cl1["clients"][0]["id"].as_i64().unwrap();
+    let after_cl1 = change(&mut c, json!({"type":"delete_client","id":cl1_id}))?;
+    assert!(after_cl1["clients"].as_array().unwrap().is_empty());
+
+    // Used club and used client are archived (active=0) to preserve passes/visits/history.
+    let c2 = change(
+        &mut c,
+        json!({"type":"club","activity":{"name":"С историей","teacher":"Анна","icon":"yoga","capacity":10}}),
+    )?;
+    let c2_id = c2["clubs"][0]["id"].as_i64().unwrap();
+    change(
+        &mut c,
+        json!({"type":"add_club_rule","club":c2_id,"weekdays":[2,4],"start":"18:00","finish":"19:00",
+            "teacher":"Анна","capacity":10,"scope":"all","day":today}),
+    )?;
+    let sold = change(
+        &mut c,
+        json!({"type":"sale","person":{"name":"Клиент С Продажей","phone":"+79004445566","guardian":""},
+            "club":c2_id,"start":today,"days":30,"quota":4,"amount":3000,"payment":"card"}),
+    )?;
+    let cl2_id = sold["clients"][0]["id"].as_i64().unwrap();
+    let after_c2 = change(&mut c, json!({"type":"delete_club","id":c2_id}))?;
+    assert_eq!(after_c2["clubs"][0]["active"], json!(0));
+    assert!(after_c2["club_rules"].as_array().unwrap().is_empty());
+    assert!(after_c2["lessons"].as_array().unwrap().is_empty());
+    assert_eq!(after_c2["passes"][0]["club"], json!(c2_id));
+
+    // Re-creating a club with an archived name gives a clear error.
+    assert!(change(
+        &mut c,
+        json!({"type":"club","activity":{"name":"С историей","teacher":"Другой","icon":"art","capacity":6}})
+    )
+    .is_err());
+
+    let after_cl2 = change(&mut c, json!({"type":"delete_client","id":cl2_id}))?;
+    assert_eq!(after_cl2["clients"][0]["active"], json!(0));
+    assert_eq!(after_cl2["passes"][0]["client"], json!(cl2_id));
+
+    // Deleting a club with visited past lessons keeps the visited lesson and archives the club.
+    let c3 = change(
+        &mut c,
+        json!({"type":"club","activity":{"name":"С посещениями","teacher":"Игорь","icon":"fitness","capacity":10}}),
+    )?;
+    let c3_id = c3["clubs"][0]["id"].as_i64().unwrap();
+    let l3 = change(
+        &mut c,
+        json!({"type":"lesson","club":c3_id,"day":today,"start":"12:00","finish":"13:00",
+            "activity":{"name":"С посещениями","teacher":"Игорь","icon":"fitness","capacity":10}}),
+    )?;
+    let l3_id = l3["lessons"][0]["id"].as_i64().unwrap();
+    let s3 = change(
+        &mut c,
+        json!({"type":"sale","client":cl2_id,"club":c3_id,"start":today,"days":30,"quota":4,"amount":2000,"payment":"cash"}),
+    )?;
+    let p3_id = s3["passes"][0]["id"].as_i64().unwrap();
+    change(&mut c, json!({"type":"visit","pass":p3_id,"lesson":l3_id}))?;
+    let after_c3 = change(&mut c, json!({"type":"delete_club","id":c3_id}))?;
+    let c3_row = after_c3["clubs"].as_array().unwrap().iter().find(|x| x["id"] == json!(c3_id)).unwrap();
+    assert_eq!(c3_row["active"], json!(0));
+    assert!(after_c3["lessons"].as_array().unwrap().iter().any(|l| l["id"] == json!(l3_id)));
+    Ok(())
+}
+
+#[test]
+fn migration_adds_active_column_to_clients_and_clubs() -> Result<()> {
+    let mut c = Connection::open_in_memory()?;
+    let data = run(&mut c, true, None, None)?;
+    c.execute_batch(
+        "ALTER TABLE clients DROP COLUMN active;
+         ALTER TABLE clubs DROP COLUMN active;",
+    )?;
+    let migrated = run(&mut c, true, None, None)?;
+    assert_eq!(migrated, data);
+    Ok(())
+}

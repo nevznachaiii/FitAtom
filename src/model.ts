@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 
-export type Client = { id: number; name: string; phone: string; guardian: string; memo: string; birth: string; card: string }
-export type Activity = { id: number; name: string; teacher: string; capacity: number; icon: string }
+export type Client = { id: number; name: string; phone: string; guardian: string; memo: string; birth: string; card: string; active: number }
+export type Activity = { id: number; name: string; teacher: string; capacity: number; icon: string; active?: number }
 export type ClubRule = { id: number; club: number; weekday: number; start: string; finish: string; teacher: string; capacity: number }
 export type Lesson = Activity & { cancelled: number; day: string; start: string; finish: string; club: number | null; rule: number | null }
 export type Rental = { id: number; day: string; start: string; finish: string; customer: string; phone: string; memo: string }
@@ -28,7 +28,7 @@ export type Dialog =
   | { kind: 'clubRule'; club: number; day: string }
   | { kind: 'attendance'; id: number }
   | { kind: 'groupAttendance'; club: number }
-  | { kind: 'confirm'; title: string; message: string; button: string; command: Command; success: string }
+  | { kind: 'confirm'; title: string; message: string; button: string; command: Command; success: string; onDone?: () => void }
   | { kind: 'freeze'; pass: Pass }
   | { kind: 'invoice'; invoice?: Invoice }
   | { kind: 'contract'; client: number; pass?: number }

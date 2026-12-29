@@ -111,6 +111,7 @@
 .rulePill { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 7px; border-radius: 7px; background: var(--bg-control); color: var(--text-secondary); font-size: 11.5px; font-weight: 660; }
 .rulePill:hover:not(:disabled) { background: var(--danger-soft); color: var(--danger-fg); }
 .detailTools { min-height: 49px; margin-bottom: 5px; }
+.deleteBtn:hover { color: var(--danger-fg); background: var(--danger-soft); }
 .groupTabs { gap: 20px; }
 .groupTabs button { padding: 9px 0; font-size: 13px; font-weight: 680; color: var(--muted); border-bottom: 2px solid transparent; }
 .groupTabs button[aria-pressed=true] { border-color: var(--primary); color: var(--text-primary); }

@@ -51,7 +51,7 @@ function computeDemoTimer(clientId: number, clock: DemoClock): DemoTimer | undef
 }
 
 // Index the snapshot once, including visits on expired passes for the journal.
-export function buildRows(db:Database, today:string, demoClock?:DemoClock) {
+export function buildRows(db:Database, today:string, demoClock?:DemoClock, includeArchived=false) {
   const visits = new Map<number,Visit[]>()
   for (const v of db.visits) {
     if (!visits.has(v.pass)) visits.set(v.pass,[])
@@ -71,7 +71,7 @@ export function buildRows(db:Database, today:string, demoClock?:DemoClock) {
     if (!byClient.has(pass.client)) byClient.set(pass.client,[])
     byClient.get(pass.client)!.push({pass,name,left,status,visits:log,demoTimer})
   }
-  return db.clients.map(client=>{
+  return db.clients.filter(client=>includeArchived||client.active!==0).map(client=>{
     const entries=byClient.get(client.id)??[]
     entries.sort((a,b)=>priority(a)-priority(b)||Number(!!a.pass.club)-Number(!!b.pass.club)||
       (current(a)?a.pass.start.localeCompare(b.pass.start):b.pass.finish.localeCompare(a.pass.finish)))

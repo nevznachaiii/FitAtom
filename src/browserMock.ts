@@ -120,7 +120,7 @@ function seedDemo(today: string): Database {
     [10, 'Группа с Анной', 'Анна Белова', 'yoga', 12],
   ]
   for (const [id, name, teacher, icon, capacity] of clubs) {
-    db.clubs.push({ id, name, teacher, icon, capacity })
+    db.clubs.push({ id, name, teacher, icon, capacity, active: 1 })
   }
 
   const ruleDefs: [number, number[], string, string][] = [
@@ -295,7 +295,7 @@ function seedDemo(today: string): Database {
   for (const c of roster) {
     db.clients.push({
       id: c.id, name: c.name, phone: c.phone, guardian: c.guardian,
-      memo: c.memo, birth: c.birth, card: c.card,
+      memo: c.memo, birth: c.birth, card: c.card, active: 1,
     })
   }
 
@@ -309,7 +309,7 @@ function seedDemo(today: string): Database {
     db.clients.push({
       id: cid, name, phone, guardian: '',
       memo: 'Тестовый абонемент с обратным отсчётом по минутам.',
-      birth: `199${cid % 10}-05-15`, card,
+      birth: `199${cid % 10}-05-15`, card, active: 1,
     })
   }
 
@@ -727,7 +727,7 @@ function materializeMockRules(db: Database, from: string, to: string, onlyRule?:
     for (const rule of rules) {
       if (rule.weekday !== wd) continue
       const club = db.clubs.find(c => c.id === rule.club)
-      if (!club) continue
+      if (!club || club.active === 0) continue
       if (db.lessons.some(l => l.day === d && (l.rule === rule.id || (l.club === rule.club && l.start === rule.start)))) continue
       const candidate: Lesson = {
         id: nextLessonId,
@@ -933,8 +933,17 @@ export async function mockCenter(demo: boolean, action?: Command, _revision?: nu
         existing.birth = (p.birth ?? '').trim()
         existing.card = (p.card ?? '').trim()
       } else {
-        db.clients.unshift({ id: nextId(db.clients, 10001), name, phone: p.phone.trim(), guardian: p.guardian.trim(), memo: '', birth: (p.birth ?? '').trim(), card: (p.card ?? '').trim() })
+        db.clients.unshift({ id: nextId(db.clients, 10001), name, phone: p.phone.trim(), guardian: p.guardian.trim(), memo: '', birth: (p.birth ?? '').trim(), card: (p.card ?? '').trim(), active: 1 })
       }
+      break
+    }
+    case 'delete_client': {
+      const id = Number(action.id)
+      const existing = db.clients.find(c => c.id === id)
+      if (!existing) throw new Error('Клиент не найден')
+      const used = db.passes.some(p => p.client === id)
+      if (used) existing.active = 0
+      else db.clients = db.clients.filter(c => c.id !== id)
       break
     }
     case 'memo': {
@@ -945,15 +954,39 @@ export async function mockCenter(demo: boolean, action?: Command, _revision?: nu
     case 'club': {
       const id = action.id as number | undefined
       const a = action.activity as ActivityInput
-      const item = { id: id ?? nextId(db.clubs), name: a.name.trim(), teacher: a.teacher.trim(), icon: a.icon, capacity: Number(a.capacity) }
+      const name = a.name.trim()
+      if (db.clubs.some(c => c.name === name && c.active === 0 && c.id !== id)) {
+        throw new Error('Группа с таким названием уже была и сохранена в архиве')
+      }
+      if (db.clubs.some(c => c.name === name && c.id !== id)) {
+        throw new Error('Группа с таким названием уже есть')
+      }
+      const prev = id ? db.clubs.find(c => c.id === id) : undefined
+      const item = { id: id ?? nextId(db.clubs), name, teacher: a.teacher.trim(), icon: a.icon, capacity: Number(a.capacity), active: prev?.active ?? 1 }
       const idx = id ? db.clubs.findIndex(c => c.id === id) : -1
       if (idx >= 0) db.clubs[idx] = item
       else db.clubs.unshift(item)
       break
     }
+    case 'delete_club': {
+      const id = Number(action.id)
+      const club = db.clubs.find(c => c.id === id)
+      if (!club) throw new Error('Группа не найдена')
+      db.club_rules = db.club_rules.filter(r => r.club !== id)
+      const visitedLessons = new Set(db.visits.map(v => v.lesson))
+      db.lessons = db.lessons.filter(l => !(l.club === id && l.day >= today && !visitedLessons.has(l.id)))
+      const used = db.passes.some(p => p.club === id) || db.lessons.some(l => l.club === id && visitedLessons.has(l.id))
+      if (used) {
+        club.active = 0
+      } else {
+        db.lessons = db.lessons.filter(l => l.club !== id)
+        db.clubs = db.clubs.filter(c => c.id !== id)
+      }
+      break
+    }
     case 'add_club_rule': {
       const clubId = Number(action.club)
-      const club = db.clubs.find(c => c.id === clubId)
+      const club = db.clubs.find(c => c.id === clubId && c.active !== 0)
       if (!club) throw new Error('Группа не найдена')
       const weekdays = [...new Set((action.weekdays as number[]).map(Number).filter(w => w >= 1 && w <= 7))].sort((a, b) => a - b)
       if (!weekdays.length) throw new Error('Выберите хотя бы один день недели')
@@ -1063,7 +1096,7 @@ export async function mockCenter(demo: boolean, action?: Command, _revision?: nu
       if (!clientId) {
         const p = action.person as PersonInput
         clientId = nextId(db.clients, 10001)
-        db.clients.unshift({ id: clientId, name: p.name.trim(), phone: p.phone.trim(), guardian: p.guardian.trim(), memo: '', birth: (p.birth ?? '').trim(), card: (p.card ?? '').trim() })
+        db.clients.unshift({ id: clientId, name: p.name.trim(), phone: p.phone.trim(), guardian: p.guardian.trim(), memo: '', birth: (p.birth ?? '').trim(), card: (p.card ?? '').trim(), active: 1 })
       }
       const start = String(action.start)
       const days = Number(action.days)

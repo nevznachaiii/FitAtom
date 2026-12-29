@@ -23,7 +23,10 @@ const alpha=new Intl.Collator('ru',{numeric:true,sensitivity:'base'}).compare
 // The club is a template. Each scheduled session owns its teacher and capacity.
 export function groupIndex(db:Database,day:string) {
   const groups=new Map<number,Group>()
-  for(const club of db.clubs) groups.set(club.id,{club,schedule:[],sessions:[],members:[],directCount:0,activeCount:0})
+  for(const club of db.clubs) {
+    if(club.active===0) continue
+    groups.set(club.id,{club,schedule:[],sessions:[],members:[],directCount:0,activeCount:0})
+  }
   const passClient=new Map<number,number>()
   for(const p of db.passes) passClient.set(p.id,p.client)
   const lessonClients=new Map<number,Set<number>>()

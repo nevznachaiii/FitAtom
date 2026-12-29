@@ -8,19 +8,23 @@ import { active, buildRows, canCheckIn, overdueLeft, type Entry } from './member
 import { Customer, Empty, Filter, SymbolBox, LessonActions, CheckInButton, visitTimesLabel, activities, DateField, TimeField, SelectField } from './ui'
 
 type Values = Record<string,string>
-function Form({children,save,submit='Сохранить',remove}:{children:ReactNode; save:(values:Values)=>void; submit?:string;remove?:{command:Command;title:string}}){
+function Form({children,save,submit='Сохранить',remove}:{children:ReactNode; save:(values:Values)=>void; submit?:string;remove?:{command:Command;title:string;success?:string;onDone?:()=>void}}){
   const {open,run,busy}=useCenter()
   const [confirm,setConfirm]=useState(false)
   function send(e:FormEvent<HTMLFormElement>){
     e.preventDefault()
     if(!confirm) save(Object.fromEntries(new FormData(e.currentTarget)) as Values)
   }
+  async function handleRemove(){
+    if(!remove) return
+    if(await run(remove.command,remove.success??'Запись удалена')) remove.onDone?.()
+  }
   return <form onSubmit={send}>
     {children}
     {remove&&confirm?<div className="footer">
       <b>{remove.title}</b><span className="grow"/>
       <button type="button" className="outline" onClick={()=>setConfirm(false)}>Нет</button>
-      <button type="button" className="danger" onClick={()=>run(remove.command,'Запись удалена')}>Удалить</button>
+      <button type="button" className="danger" disabled={busy} onClick={handleRemove}>Удалить</button>
     </div>:<div className="footer">
       {remove&&<button type="button" title="Удалить" className="iconbtn remove" onClick={()=>setConfirm(true)}><Trash2/></button>}
       <span className="grow"/>
@@ -85,10 +89,13 @@ function PersonFields({client}:{client?:Client}){
 }
 function person(v:Values) {return {name:v.name,phone:v.phone,guardian:v.guardian,birth:v.birth??'',card:v.card??''}}
 function ClientForm({client}:{client?:Client}){
-  const {run,navigate,open,busy}=useCenter()
+  const {db,run,navigate,open,busy}=useCenter()
   const printAfter=useRef(false)
+  const [confirm,setConfirm]=useState(false)
+  const hasHistory=!!client&&db.passes.some(p=>p.client===client.id)
   async function save(e:FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if(confirm) return
     const v=Object.fromEntries(new FormData(e.currentTarget)) as Values
     const data=await run({type:'client',id:client?.id,person:person(v)},'Клиент сохранён')
     if(data){
@@ -97,20 +104,32 @@ function ClientForm({client}:{client?:Client}){
       if(printAfter.current) open({kind:'contract',client:id})
     }
   }
+  async function remove(){
+    if(!client) return
+    const ok=await run({type:'delete_client',id:client.id},hasHistory?'Клиент удалён (история сохранена)':'Клиент удалён')
+    if(ok) navigate({section:'Клиенты'})
+  }
   return <form onSubmit={save}>
     <PersonFields client={client}/>
-    <div className="footer">
+    {client&&confirm?<div className="footer">
+      <b>{hasHistory?'Удалить клиента? История оплат сохранится.':'Удалить клиента?'}</b><span className="grow"/>
+      <button type="button" className="outline" onClick={()=>setConfirm(false)}>Нет</button>
+      <button type="button" className="danger" disabled={busy} onClick={remove}>Удалить</button>
+    </div>:<div className="footer">
+      {client&&client.active!==0&&<button type="button" title="Удалить клиента" aria-label="Удалить клиента" className="iconbtn remove" onClick={()=>setConfirm(true)}><Trash2/></button>}
       <span className="grow"/>
       <button type="button" className="outline" onClick={()=>open(null)}>Отмена</button>
       <button type="submit" className="outline" disabled={busy} onClick={()=>{printAfter.current=true}}><Printer/>Сохранить и печатать</button>
       <button type="submit" className="primary" disabled={busy} onClick={()=>{printAfter.current=false}}>Сохранить</button>
-    </div>
+    </div>}
   </form>
 }
 
 function SaleForm({client,club}:{client?:number;club?:number}){
   const {db,today,run,navigate,notify,page}=useCenter()
-  const [fresh,setFresh]=useState(!db.clients.length)
+  const activeClients=useMemo(()=>db.clients.filter(c=>c.active!==0),[db.clients])
+  const activeClubs=useMemo(()=>db.clubs.filter(c=>c.active!==0),[db.clubs])
+  const [fresh,setFresh]=useState(!activeClients.length)
   const [who,select]=useState(client)
   const [q,setQ]=useState('')
   const [start,setStart]=useState(today)
@@ -130,7 +149,7 @@ function SaleForm({client,club}:{client?:number;club?:number}){
     }
   }
   return <Form save={save} submit="Провести продажу">
-    <div className="segments tabs"><button type="button" disabled={!db.clients.length} className={!fresh?'chosen':''} onClick={()=>setFresh(false)}>Из базы</button>
+    <div className="segments tabs"><button type="button" disabled={!activeClients.length} className={!fresh?'chosen':''} onClick={()=>setFresh(false)}>Из базы</button>
       <button type="button" className={fresh?'chosen':''} onClick={()=>setFresh(true)}>Новый клиент</button></div>
     {fresh?<PersonFields/>:who?<div className="between">
       <Customer client={db.clients.find(c=>c.id===who)!}/>
@@ -138,13 +157,13 @@ function SaleForm({client,club}:{client?:number;club?:number}){
     </div>:<div className="pick" onKeyDown={e=>{
       if(e.key==='Enter'){
         e.preventDefault()
-        const hit=q.trim()?db.clients.find(c=>matches(c,q)):undefined
+        const hit=q.trim()?activeClients.find(c=>matches(c,q)):undefined
         if(hit) select(hit.id)
       }
     }}>
       <Filter value={q} onChange={setQ} hint="Имя, телефон или номер карты"/>
       {q.trim() && (()=>{
-        const found=db.clients.filter(c=>matches(c,q)).slice(0,7)
+        const found=activeClients.filter(c=>matches(c,q)).slice(0,7)
         return found.length
           ? <div>{found.map(c=><button type="button" key={c.id} onClick={()=>select(c.id)}><Customer client={c}/></button>)}</div>
           : <small className="pickHint">Клиент не найден</small>
@@ -152,7 +171,7 @@ function SaleForm({client,club}:{client?:number;club?:number}){
     </div>}
     <div className="fields">
       <label>Направление<SelectField value={String(direction??'')} onChange={v=>{const next=Number(v)||undefined;choose(next);setDays(next?60:30)}}
-        options={[{value:'',label:'Спортзал'},...db.clubs.map(c=>({value:String(c.id),label:c.name}))]}/></label>
+        options={[{value:'',label:'Спортзал'},...activeClubs.map(c=>({value:String(c.id),label:c.name}))]}/></label>
       <label>Тип абонемента<div className="fieldStatic">{isGroup?'По посещениям':'По сроку'}</div></label>
     </div>
     <div className={limited?'when':'fields'}>
@@ -182,8 +201,14 @@ function ActivityFields({item}:{item?:Activity}){
 }
 const activity=(v:Values)=>({name:v.name,teacher:v.teacher,capacity:Number(v.capacity),icon:v.icon})
 function ClubForm({club}:{club?:Activity}){
-  const {run}=useCenter()
-  return <Form save={v=>run({type:'club',id:club?.id,activity:activity(v)},'Группа сохранена')}>
+  const {db,run}=useCenter()
+  const hasHistory=!!club&&(db.passes.some(p=>p.club===club.id)||db.lessons.some(l=>l.club===club.id&&db.visits.some(v=>v.lesson===l.id)))
+  return <Form save={v=>run({type:'club',id:club?.id,activity:activity(v)},'Группа сохранена')}
+    remove={club&&{
+      command:{type:'delete_club',id:club.id},
+      title:hasHistory?'Удалить группу? История продаж и посещений сохранится.':'Удалить группу?',
+      success:hasHistory?'Группа удалена (история сохранена)':'Группа удалена',
+    }}>
     <ActivityFields item={club}/>
     <small>Эти данные подставятся в новые занятия. Для каждой даты можно выбрать другого преподавателя и число мест.{club?' Текущее расписание сохранится.':''}</small>
   </Form>
@@ -257,7 +282,7 @@ function LessonForm({lesson,day,club}:{lesson?:Lesson;day:string;club?:number}){
   return <Form save={save} remove={lesson&&{command:{type:'delete_lesson',id:lesson.id},title:'Удалить занятие?'}}>
     <small>Преподаватель и время меняются только для этого занятия.</small>
     <label>Абонемент для входа<SelectField value={String(id??'')} onChange={v=>select(Number(v)||undefined)}
-      options={[{value:'',label:'Спортзал'},...db.clubs.map(c=>({value:String(c.id),label:c.name}))]}/></label>
+      options={[{value:'',label:'Спортзал'},...db.clubs.filter(c=>c.active!==0||c.id===lesson?.club).map(c=>({value:String(c.id),label:c.name}))]}/></label>
     {!!lesson?.cancelled&&<small>Занятие отменено. После изменения его можно восстановить в расписании.</small>}
     <When day={day} item={lesson}/>
     <ActivityFields key={id??0} item={item}/>
@@ -744,7 +769,7 @@ export default function Dialogs({dialog:d,children}:{dialog:Dialog;children:Reac
       case 'holiday':return ['Праздничный день',<HolidayForm day={d.day} holiday={d.holiday}/>]
       case 'admins':return ['Администраторы',<AdminsManager/>]
       case 'freeze':return ['Заморозка абонемента',<FreezeForm pass={d.pass}/>]
-      case 'confirm':return [d.title,<Form save={()=>run(d.command,d.success)} submit={d.button}><p>{d.message}</p></Form>]
+      case 'confirm':return [d.title,<Form save={async()=>{if(await run(d.command,d.success))d.onDone?.()}} submit={d.button}><p>{d.message}</p></Form>]
       case 'mode':return ['Настройки',<SettingsView/>]
     }
   })()

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, Pencil, Plus, Repeat,
-  Search, UserRoundCheck, Users, X
+  Search, Trash2, UserRoundCheck, Users, X
 } from 'lucide-react'
 import { MeditationIcon } from '@solar-icons/react/bold-duotone/meditation'
 import { DumbbellLargeIcon } from '@solar-icons/react/bold-duotone/dumbbell-large'
@@ -121,6 +121,19 @@ function GroupDetails({group}:{group:Group}){
   const {club,members,schedule}=group
   const [showSchedule,setSchedule]=useState(false)
   const rules=useMemo(()=>groupRulesBySlot(db.club_rules.filter(r=>r.club===club.id)),[db.club_rules,club.id])
+  function removeGroup(){
+    const hasHistory=db.passes.some(p=>p.club===club.id)||db.lessons.some(l=>l.club===club.id&&db.visits.some(v=>v.lesson===l.id))
+    open({
+      kind:'confirm',
+      title:`Удалить группу «${club.name}»?`,
+      message:hasHistory
+        ?'Группа исчезнет из списка и расписания, будущие занятия без отметок удалятся. История продаж и посещений сохранится.'
+        :'Группа и все её занятия без отметок будут удалены.',
+      button:'Удалить группу',
+      command:{type:'delete_club',id:club.id},
+      success:hasHistory?'Группа удалена (история сохранена)':'Группа удалена',
+    })
+  }
   return <div className="groupDetails" id={'details-'+club.id}>
     <div className="between detailTools">
       <div className="line groupTabs">
@@ -132,6 +145,7 @@ function GroupDetails({group}:{group:Group}){
         <button className="soft small" onClick={()=>open({kind:'clubRule',club:club.id,day})}><Repeat/>По неделям</button>
         <button className="soft small" onClick={()=>open({kind:'lesson',day,club:club.id})}><Plus/>Занятие</button>
         <button className="iconbtn" aria-label="Изменить группу" title="Изменить группу" onClick={()=>open({kind:'club',club})}><Pencil/></button>
+        <button className="iconbtn deleteBtn" aria-label="Удалить группу" title="Удалить группу" onClick={removeGroup}><Trash2/></button>
       </div>
     </div>
     {showSchedule?<div>
@@ -245,6 +259,7 @@ export default function Groups(){
   const search=useRef<HTMLInputElement>(null)
   const list=useRef<HTMLDivElement>(null)
   const index=useMemo(()=>groupIndex(db,day),[db,day])
+  const activeClubCount=index.list.length
   const {groups,people,quickClubs}=useMemo(()=>searchGroups(index,view,query,selectedClub),[index,view,query,selectedClub])
   const quick=view==='Быстрая отметка'
   useLayoutEffect(()=>{list.current!.scrollTop=0},[day,query,view,selectedClub])
@@ -262,7 +277,7 @@ export default function Groups(){
   return <section className="panel fillPanel groupsPanel">
     <div className="groupToolbar">
       <div className="groupHead">
-        <div className="line"><h1>Группы и кружки</h1><span className="clientCount">{db.clubs.length}</span></div>
+        <div className="line"><h1>Группы и кружки</h1><span className="clientCount">{activeClubCount}</span></div>
         <DayPicker setDay={date=>{
           if(quick&&date!==today){setView('Все группы');setSelectedClub(undefined)}
           setDay(date)
@@ -301,7 +316,7 @@ export default function Groups(){
       </div>}
     </div>
     <div className="panelScroll groupList" ref={list}>
-      {!db.clubs.length?<Empty icon={Users}>Добавьте первую группу или кружок</Empty>:!groups.length&&!people.length?
+      {!activeClubCount?<Empty icon={Users}>Добавьте первую группу или кружок</Empty>:!groups.length&&!people.length?
         <Empty icon={query||selectedClub!==undefined?Search:CalendarDays}>{query||selectedClub!==undefined?'Совпадений нет':quick?'Нет участников для отметки в этот день':'В этот день нет занятий'}
           <button className="textbtn" onClick={()=>{if(selectedClub!==undefined)setSelectedClub(undefined);else setView('Все группы');setQuery('')}}>Показать все группы</button>
         </Empty>:<>

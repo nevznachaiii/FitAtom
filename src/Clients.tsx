@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Flame, History,
-  Pencil, Play, Plus, Printer, ReceiptText, RotateCcw, Snowflake, StickyNote, UserRound, UserRoundPlus, Users
+  Pencil, Play, Plus, Printer, ReceiptText, RotateCcw, Snowflake, StickyNote, Trash2, UserRound, UserRoundPlus, Users
 } from 'lucide-react'
 import { DumbbellLargeIcon } from '@solar-icons/react/bold-duotone/dumbbell-large'
 import { MeditationIcon } from '@solar-icons/react/bold-duotone/meditation'
@@ -319,7 +319,9 @@ function ClientDetails({row,visits}:{row:Row;visits:Visit[]}) {
     {tab==='Данные'&&<div className="profileData">
       {Object.entries({'ФИО':c.name,'Телефон':c.phone,'Карта':c.card||'—','Дата рождения':c.birth?format(c.birth):'—','Представитель':c.guardian||'—'}).map(([field,value])=>
         <div className="stack" key={field}><small>{field}</small><b>{value}</b></div>)}
-      <button className="soft" onClick={()=>open({kind:'client',client:c})}><Pencil/>Изменить</button>
+      <div className="line profileDataActions">
+        <button className="soft" onClick={()=>open({kind:'client',client:c})}><Pencil/>Изменить</button>
+      </div>
     </div>}
     {tab==='Посещения'&&<div>
       {!visits.length?<Empty icon={CalendarDays}>Посещений пока нет</Empty>:visits.map(v=>{
@@ -340,15 +342,39 @@ export function Clients({directory:d}:{directory:Directory}) {
   const {page,db,navigate,open,today}=useCenter()
   if(!page.client)return <ClientTable directory={d}/>
   const fromList=page.section==='Клиенты'
-  const rows=d.rows.some(r=>r.client.id===page.client)?d.rows:d.all
-  const index=rows.findIndex(r=>r.client.id===page.client)
-  const row=rows[index]
+  const activeRows=d.rows.some(r=>r.client.id===page.client)?d.rows:d.all
+  const index=activeRows.findIndex(r=>r.client.id===page.client)
+  const archivedRow=index<0?buildRows(db,today,d.demoClock,true).find(r=>r.client.id===page.client):undefined
+  const rows=index>=0?activeRows:(archivedRow?[archivedRow]:[])
+  const row=index>=0?activeRows[index]:archivedRow
+  if(!row){
+    return <section className="panel clientProfile">
+      <div className="between profileNav">
+        <button className="textbtn" onClick={()=>navigate({section:'Клиенты'})}><ArrowLeft/>Все клиенты</button>
+      </div>
+      <Empty icon={UserRound}>Клиент не найден</Empty>
+    </section>
+  }
   const {client:c,entries}=row
   const visits=entries.flatMap(e=>e.visits).sort((a,b)=>b.day.localeCompare(a.day)||b.recorded.localeCompare(a.recorded))
   // Keep the last visit reversible even if it just exhausted the pass.
   const tickets=entries.filter(e=>current(e)||overdueLeft(e)>0||e.demoTimer!==undefined||(e.pass.club!==null&&e.visits.some(v=>v.day===today)))
   const move=(by:number)=>navigate({...page,client:rows[(index+by+rows.length)%rows.length].client.id})
   const overduePasses=tickets.filter(e=>overdueLeft(e)>0)
+  function removeClient(){
+    const hasHistory=db.passes.some(p=>p.client===c.id)
+    open({
+      kind:'confirm',
+      title:`Удалить клиента «${c.name}»?`,
+      message:hasHistory
+        ?'Клиент исчезнет из списка и групп. История оплат, договоры и посещения сохранятся.'
+        :'Карточка клиента будет удалена без возможности восстановления.',
+      button:'Удалить клиента',
+      command:{type:'delete_client',id:c.id},
+      success:hasHistory?'Клиент удалён (история сохранена)':'Клиент удалён',
+      onDone:()=>navigate({section:'Клиенты'}),
+    })
+  }
   return <section className="panel clientProfile">
     <div className="between profileNav">
       <button className="textbtn" onClick={()=>navigate({...page,client:undefined})}><ArrowLeft/>{fromList?'Все клиенты':'Назад'}</button>
@@ -360,12 +386,13 @@ export function Clients({directory:d}:{directory:Directory}) {
     </div>
     <div className="profileHeader">
       <Avatar name={c.name}/>
-      <div className="stack grow"><h1>{c.name}</h1>
+      <div className="stack grow"><h1>{c.name}{c.active===0&&<small className="archivedTag"> · удалён</small>}</h1>
         <small>{c.phone} · {c.card?'Карта № '+c.card:'№ '+c.id}</small>
       </div>
       {d.demoClock&&tickets.some(e=>e.demoTimer!==undefined)&&<button className="soft small" onClick={d.demoClock.reset}><RotateCcw/>Сбросить 1–3 мин</button>}
       {!tickets.length&&<button className="soft small" onClick={()=>open({kind:'contract',client:c.id})}><Printer/>Договор</button>}
-      <button className="primary small" onClick={()=>open(shift(db)?{kind:'sale',client:c.id}:{kind:'shift'})}><Plus/>Абонемент</button>
+      {c.active!==0&&<button className="iconbtn deleteBtn" aria-label="Удалить клиента" title="Удалить клиента" onClick={removeClient}><Trash2/></button>}
+      {c.active!==0&&<button className="primary small" onClick={()=>open(shift(db)?{kind:'sale',client:c.id}:{kind:'shift'})}><Plus/>Абонемент</button>}
     </div>
     {tickets.length?<div className="ticketGrid">
       {tickets.map(e=><Ticket key={e.pass.id} entry={e} clientVisits={visits}/>)}
